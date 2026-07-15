@@ -32,8 +32,8 @@ from email.mime.text import MIMEText
 # requested the reset.
 ADMIN_EMAIL = "salmanmasssalmanmasssalmanmass@gmail.com"
 
-SENDER_EMAIL = "salmanmasssalmanmasssalmanmass@gmail.com"
-SENDER_APP_PASSWORD = "snxxzuytslqffhaz"
+SENDER_EMAIL = os.environ.get("EMAIL_ADDRESS")
+SENDER_APP_PASSWORD = os.environ.get("EMAIL_APP_PASSWORD")
 
 
 def send_otp_email(otp, username):
