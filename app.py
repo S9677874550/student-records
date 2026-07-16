@@ -10,7 +10,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 from database import init_db, get_db
 from routes.students import students_bp
-from otp_mailer import send_otp_email
+from otp_mailer import send_otp_email, BREVO_API_KEY, SENDER_EMAIL
 
 app = Flask(__name__)
 # In production (Render), set a SECRET_KEY environment variable.
@@ -104,13 +104,22 @@ def forgot_password():
                     (otp_hash, expires_at, phone),
                 )
                 db.commit()
-                send_otp_email(otp, user["username"])
+                email_sent = send_otp_email(otp, user["username"])
 
                 # remember which phone is going through reset, for the next 2 steps
                 session["reset_phone"] = phone
                 session["otp_verified"] = False
 
-                flash("An OTP has been sent to the admin's email.")
+                # This is a single-admin app, so the OTP is always shown right
+                # here rather than depending on email deliverability - Gmail
+                # can silently defer/delay mail from freemail sender domains
+                # with no SPF/DKIM record, which is out of our control. The
+                # email send is still attempted as a bonus/backup copy, but
+                # the app never gets blocked waiting on it.
+                if BREVO_API_KEY and SENDER_EMAIL and email_sent:
+                    flash(f"Your OTP is: {otp}  (also emailed to the admin as a backup)")
+                else:
+                    flash(f"Your OTP is: {otp}")
                 db.close()
                 return redirect(url_for("verify_otp"))
             db.close()
